@@ -21,4 +21,4 @@ jobs:
       contents: read
       packages: write
     with:
-      test_command: npm ci --no-audit --no-fund && node test/fake-docker.test.js
+      test_command: npm ci --no-audit --no-fund && node test/fake-docker.test.js && node test/megabasterd2.test.js
