@@ -7,7 +7,7 @@ const { config, StepError } = require("./lib/config");
 const jd = require("./lib/jdownloader");
 const mb = require("./lib/megabasterd");
 
-const INFO = { name: "downloads", version: "0.1.0" };
+const INFO = { name: "downloads", version: "0.2.0" };
 const MAX_BODY_BYTES = 1024 * 1024;
 const CLIENTS = { jdownloader: jd, megabasterd: mb };
 
@@ -102,7 +102,7 @@ function registerTools(server, level) {
     {
       title: "Download status",
       description:
-        "Downloads in JDownloader and/or MegaBasterd: container state, overall speed, and each item with its id, state (downloading, queued, stopped, finished…), size, progress, speed and ETA. Ids are needed by start/stop/delete: JDownloader L… (file) and P… (package), G…/GP… (link grabber, not downloading yet); MegaBasterd M… (file) and O… (leftover chunk folder).",
+        "Downloads in JDownloader and/or MegaBasterd: container state, overall speed, and each item with its id, state (downloading, queued, stopped, finished…), size, progress, speed and ETA. Ids are needed by start/stop/delete: JDownloader L… (file) and P… (package), G…/GP… (link grabber, not downloading yet); MegaBasterd M… (file), O… (version 8: leftover chunk folder) and W… (version 2: link it has not read yet).",
       inputSchema: {
         client: z.enum(["all", "jdownloader", "megabasterd"]).optional().describe("Default all"),
         include_finished: z.boolean().optional().describe("Also list finished items (default true)"),
@@ -122,7 +122,7 @@ function registerTools(server, level) {
     {
       title: "Add downloads",
       description:
-        "Queue links for download. Without client: MEGA links (files and folders) go to MegaBasterd, everything else to JDownloader. Both can take MEGA folder links: MegaBasterd adds every file of the folder (keeping its subfolders) to its default folder; client jdownloader is the choice when a MEGA folder should go to a specific folder or package. JDownloader options: package_name, folder (under /output or /output_hdd), passwords; it checks links first (a folder is expanded into its files), then starts (start: false = leave them in the link grabber). MegaBasterd is restarted briefly to take the links (running downloads resume).",
+        "Queue links for download. Without client: MEGA links (files and folders) go to MegaBasterd, everything else to JDownloader. Both can take MEGA folder links: MegaBasterd adds every file of the folder (keeping its subfolders) to its default folder; client jdownloader is the choice when a MEGA folder should go to a specific folder or package. JDownloader options: package_name, folder (under /output or /output_hdd), passwords; it checks links first (a folder is expanded into its files), then starts (start: false = leave them in the link grabber). MegaBasterd 2 takes the links from its watch folder within about a minute, without a restart (the reply says how to turn that on if it is off); version 8 is restarted briefly (running downloads resume).",
       inputSchema: {
         links: z.array(z.string().min(1)).min(1).max(200),
         client: clientArg.optional(),
@@ -141,7 +141,7 @@ function registerTools(server, level) {
     {
       title: "Start downloads",
       description:
-        "Start or resume downloads. Without ids: everything (JDownloader: starts/unpauses its downloader; MegaBasterd: starts its container if stopped). With ids from status: those items (JDownloader link-grabber G/GP items are moved to the download list; force: true starts them even past the parallel-download limit).",
+        "Start or resume downloads. Without ids: everything (JDownloader: starts/unpauses its downloader; MegaBasterd: starts its container if stopped). With ids from status: those items (not with MegaBasterd 2, only in its window; JDownloader link-grabber G/GP items are moved to the download list; force: true starts them even past the parallel-download limit).",
       inputSchema: { client: clientArg, ids: idsArg, force: z.boolean().optional().describe("JDownloader only") },
     },
     wrap(({ client, ...a }) => CLIENTS[client].start(a)),
@@ -152,7 +152,7 @@ function registerTools(server, level) {
     {
       title: "Stop downloads",
       description:
-        "Stop downloads, keeping partial data so start_downloads resumes them. Without ids: everything (JDownloader: stops its downloader; MegaBasterd: stops its container, its only global pause). With ids: only those (JDownloader disables them; MegaBasterd takes them out of its list, restarting it briefly).",
+        "Stop downloads, keeping partial data so start_downloads resumes them. Without ids: everything (JDownloader: stops its downloader; MegaBasterd: stops its container, its only global pause). With ids: only those (JDownloader disables them; MegaBasterd 8 takes them out of its list, restarting it briefly; MegaBasterd 2 can only do this in its window).",
       inputSchema: { client: clientArg, ids: idsArg },
     },
     wrap(({ client, ...a }) => CLIENTS[client].stop(a)),
@@ -163,7 +163,7 @@ function registerTools(server, level) {
     {
       title: "Delete downloads",
       description:
-        "Remove items from the download list (ids from status), or all finished ones (remove_finished: true). Files stay on disk unless delete_files: true, which also deletes partial AND completed files of those items: ask the user before using it. MegaBasterd O… ids (leftover chunk folders) are always deleted from disk.",
+        "Remove items from the download list (ids from status), or all finished ones (remove_finished: true). Files stay on disk unless delete_files: true, which also deletes partial AND completed files of those items: ask the user before using it. MegaBasterd 8: O… ids (leftover chunk folders) are always deleted from disk. MegaBasterd 2: only W… ids (links it has not read yet); the rest is done in its window.",
       inputSchema: {
         client: clientArg,
         ids: idsArg,
